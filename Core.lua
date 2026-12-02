@@ -93,7 +93,10 @@ local function NameFor(entry)
 		local id = ItemID(entry.value)
 		local name = id and (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)
 			or (GetItemInfo and GetItemInfo(id)))
-		return name or tostring(entry.value)
+		if not name and id and C_Item and C_Item.RequestLoadItemDataByID then
+			C_Item.RequestLoadItemDataByID(id) -- (ready by the next look)
+		end
+		return name or tostring(entry.value), not name
 	end
 	return tostring(entry.value)
 end
@@ -500,7 +503,7 @@ local function CreateRing(i, cfg)
 	frame:SetScript("OnHide", function() ns.RingHidden() end)
 	frame:SetScript("OnShow", function()
 		ns.RingShown()
-		ring.lit, ring.stick = nil, nil
+		ring.lit, ring.stick, ring.nameLoading = nil, nil, nil
 		for _, slot in ipairs(slots) do SetLit(slot, false) end
 		frame.title:SetText(ring.title or "")
 	end)
@@ -513,11 +516,18 @@ local function CreateRing(i, cfg)
 		end
 		local lit
 		if len and len >= 0.12 then lit = NearestSlot(ring, math.deg(math.atan2(y, x))) end
-		if lit == ring.lit then return end
-		if ring.lit then SetLit(slots[ring.lit], false) end
-		if lit then SetLit(slots[lit], true) end
-		ring.lit = lit
-		frame.title:SetText(lit and ring.names[lit] or ring.title or "")
+		-- (the name is looked up now, and again while it's still loading: right
+		-- after login an item's name may not be known yet)
+		if lit == ring.lit and not ring.nameLoading then return end
+		if lit ~= ring.lit then
+			if ring.lit then SetLit(slots[ring.lit], false) end
+			if lit then SetLit(slots[lit], true) end
+			ring.lit = lit
+		end
+		local name, loading
+		if lit then name, loading = NameFor(ring.names[lit]) end
+		ring.nameLoading = loading
+		frame.title:SetText(name or ring.title or "")
 	end)
 
 	rings[i] = ring
@@ -566,7 +576,7 @@ local function ApplyRing(i, cfg)
 			fire:SetAttribute("value" .. s, entry.value)
 			slot.icon:SetTexture(IconFor(entry))
 			slot.icon:SetDesaturated(false)
-			ring.names[s] = NameFor(entry)
+			ring.names[s] = entry -- (its name is looked up when it's aimed at)
 			slot:Show()
 			slot.usable = true
 			numUsable = numUsable + 1

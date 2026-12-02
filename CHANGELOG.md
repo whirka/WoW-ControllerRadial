@@ -3,7 +3,7 @@
 ## v0.4.1
 
 - Fixed: the game's own wheels (such as the L1 + L2 shapeshift wheel) could no longer be aimed with the right stick. The stick-as-buttons setting is now only on while a ring is open.
-- Fixed: right after logging in, items in a ring showed as "item:12345" and couldn't be used until a /reload.
+- Fixed: right after logging in, items in a ring showed as "item:12345" and couldn't be used until a /reload. Names are now looked up when a slot is aimed at.
 
 ## v0.4.0
 

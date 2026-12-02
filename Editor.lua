@@ -263,7 +263,7 @@ local function OnEnter(self)
 	elseif entry and entry.type == "item" then
 		GameTooltip:SetHyperlink("item:" .. (ns.ItemID(entry.value) or 0))
 	elseif entry then
-		GameTooltip:SetText(ns.NameFor(entry))
+		GameTooltip:SetText((ns.NameFor(entry)))
 	else
 		GameTooltip:SetText("Empty")
 	end
