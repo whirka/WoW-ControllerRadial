@@ -2,6 +2,10 @@
 .release/
 *.zip
 
+# Personal, machine-specific notes for Claude Code
+CLAUDE.local.md
+.claude/settings.local.json
+
 # Editors
 .vscode/
 .idea/

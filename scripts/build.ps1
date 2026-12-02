@@ -14,7 +14,7 @@
 .EXAMPLE
   .\scripts\build.ps1
   .\scripts\build.ps1 -Version 0.4.1
-  .\scripts\build.ps1 -InstallTo "I:\World of Warcraft\_forever_\Interface\AddOns"
+  .\scripts\build.ps1 -InstallTo "<game folder>\Interface\AddOns"
 #>
 param(
     [string]$Version,
