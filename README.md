@@ -30,7 +30,22 @@ Lint before building (needs [luacheck](https://github.com/lunarmodules/luacheck/
 .\scripts\check.ps1
 ```
 
-Settings are in `.luacheckrc`. When the addon starts using a new game function, add it to `read_globals` there. Releases run the same check and stop on any warning. The TOC's `@project-version@` becomes the git version in the build.
+Settings are in `.luacheckrc`. When the addon starts using a new game function, add it to `read_globals` there. Releases run the same check and stop on any warning.
+
+Unit tests (`spec/`) cover the logic that doesn't need the game: slot angles, picking the slot the stick points at, `/radial place` combos, item IDs, and the ring's secure fire snippet (run with stand-ins for the stick). They run with [busted](https://lunarmodules.github.io/busted/) under Lua 5.1, through WSL. One-time setup in the Ubuntu terminal:
+
+```
+sudo apt install lua5.1 luarocks
+sudo luarocks install busted
+```
+
+Then:
+
+```powershell
+.\scripts\test.ps1
+```
+
+Releases run the tests too. Logic that's testable outside the game goes in `Util.lua`, which uses no game API. The TOC's `@project-version@` becomes the git version in the build.
 
 ## Releasing to CurseForge
 

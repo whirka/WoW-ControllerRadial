@@ -53,9 +53,8 @@ ns.Print = Print
 
 -- Icons and names, tolerant of API differences between client versions ----------
 
-local function ItemID(v)
-	return tonumber(tostring(v):match("item:(%d+)") or v)
-end
+local Util = ns.Util
+local ItemID = Util.ItemID
 ns.ItemID = ItemID
 
 local function SpellIcon(v)
@@ -217,27 +216,17 @@ end
 
 local rings = {} -- [i] = { button, frame, fire, slots }
 
-local function SlotAngle(slotIndex)
-	-- D-pad slots on the compass points, face-button slots on the diagonals.
-	if slotIndex <= 4 then return 90 - (slotIndex - 1) * 90 end
-	return 45 - (slotIndex - 5) * 90
-end
+local SlotAngle = Util.SlotAngle
 ns.SlotAngle = SlotAngle
 
 local function NearestSlot(ring, angle)
-	local best, bestDist
-	for s, slot in ipairs(ring.slots) do
-		if slot.usable then
-			local d = math.abs(angle - SlotAngle(s)) % 360
-			if d > 180 then d = 360 - d end
-			if not bestDist or d < bestDist then best, bestDist = s, d end
-		end
-	end
-	return best
+	return Util.NearestSlot(angle, function(s) return ring.slots[s] and ring.slots[s].usable end, #ring.slots)
 end
 
 -- Aims at the slot nearest the stick, reads the stick on its release, and
 -- casts that slot. "Slot<n>" clicks (the D-pad / face buttons) cast slot n.
+-- (Restricted code can't call addon functions: this repeats Util.NearestSlot
+-- and Util.StickAngle; spec/fire_spec.lua checks the two agree.)
 local FIRE_PRE = [[
 	local ring = owner:GetFrameRef("ring")
 	if not ring:IsShown() then return false end
@@ -759,25 +748,15 @@ end
 
 -- Putting the opener macro on the crossbar ------------------------------------------
 
-local BUTTON_INDEX = {
-	left = 1, up = 2, right = 3, down = 4,
-	square = 5, x = 5, triangle = 6, y = 6, circle = 7, b = 7, cross = 8, a = 8,
-}
-local LAYER = { [""] = 0, l2 = 1, lt = 1, r2 = 2, rt = 2, l2r2 = 3, ltrt = 3, both = 3 }
-
 -- "/radial place 1 l2+down" puts ring 1's opener on L2 + D-Down
-local function Place(i, combo)
+local function Place(i, typed)
 	if InCombatLockdown() then return Print("not in combat.") end
 	local util, page = Crossbar()
 	if not util then return Print("the game's crossbar isn't available (is the Gamepad UI on?).") end
-	combo = (combo or ""):lower():gsub("%s", "")
-	local layer, button = combo:match("^(.-)%+?([a-z]+)$")
-	layer = layer and layer:gsub("%+", "") or ""
-	local bar, n = LAYER[layer], BUTTON_INDEX[button or ""]
-	if not (bar and n) then
+	local _, _, unitSlot, combo = Util.ParseCombo(typed)
+	if not unitSlot then
 		return Print("usage: /radial place <ring> <combo>, e.g. |cffffff00/radial place 1 l2+down|r or |cffffff00r2+triangle|r.")
 	end
-	local unitSlot = bar * NUM_SLOTS + n
 	local ok, bindable = pcall(util.IsBindablePageUnitSlotID, unitSlot)
 	if not (ok and bindable) then
 		return Print("that press belongs to the game (Jump, Interact...) and can't hold a macro. Pick another.")

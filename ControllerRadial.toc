@@ -9,6 +9,7 @@
 ## X-Curse-Project-ID: 1847184
 
 Config.lua
+Util.lua
 Core.lua
 Editor.lua
 Options.lua

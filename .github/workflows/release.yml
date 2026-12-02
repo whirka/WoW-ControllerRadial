@@ -32,6 +32,13 @@ jobs:
       - name: Lint (stops the release on a Lua error or warning)
         uses: lunarmodules/luacheck@v1
 
+      - name: Unit tests (stop the release on a failure)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lua5.1 liblua5.1-0-dev luarocks
+          sudo luarocks install busted
+          busted --lua=lua5.1
+
       - name: Package and upload
         uses: BigWigsMods/packager@v2
         # If the packager can't tell which game version "## Interface: 16001"

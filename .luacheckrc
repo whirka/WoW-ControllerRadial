@@ -13,6 +13,9 @@ ignore = {
 	"432/self", -- secure snippets' "self" shadowing
 }
 
+-- The unit tests run under busted, outside the game
+files["spec/"] = { std = "+busted" }
+
 -- Globals this addon defines
 globals = {
 	"ControllerRadialCharDB", -- saved variables
