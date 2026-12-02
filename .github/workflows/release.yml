@@ -2,7 +2,8 @@
 # version tag is pushed:  git tag v0.4.0 && git push origin v0.4.0
 #
 # Needs repository secrets (Settings > Secrets and variables > Actions):
-#   CF_API_KEY  - a CurseForge API token: https://authors.curseforge.com/account/api-tokens
+#   CFAPIKey  - a CurseForge API token: https://authors.curseforge.com/account/api-tokens
+#               (the packager reads it as the CF_API_KEY environment variable)
 # and "## X-Curse-Project-ID: <id>" in ControllerRadial.toc (from the
 # CurseForge project page). Without them the zip is still built and attached
 # to the GitHub release.
@@ -20,7 +21,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     env:
-      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+      CF_API_KEY: ${{ secrets.CFAPIKey }}
       GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Check out (with history, for the changelog and version)

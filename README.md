@@ -30,7 +30,7 @@ One-time setup:
 
 1. The CurseForge project's ID is in the TOC (`## X-Curse-Project-ID: 1847184`).
 2. Push this repository to GitHub.
-3. Create a CurseForge API token (https://authors.curseforge.com/account/api-tokens) and add it as the repository secret `CF_API_KEY`.
+3. Create a CurseForge API token (https://authors.curseforge.com/account/api-tokens) and add it as the repository secret `CFAPIKey`.
 
 Each release:
 
