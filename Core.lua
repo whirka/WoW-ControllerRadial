@@ -497,7 +497,9 @@ local function CreateRing(i, cfg)
 	end
 
 	-- The highlight follows the stick (display only; the secure button decides).
+	frame:SetScript("OnHide", function() ns.RingHidden() end)
 	frame:SetScript("OnShow", function()
+		ns.RingShown()
 		ring.lit, ring.stick = nil, nil
 		for _, slot in ipairs(slots) do SetLit(slot, false) end
 		frame.title:SetText(ring.title or "")
@@ -654,13 +656,46 @@ local function Signature()
 	return table.concat(parts, ";")
 end
 
--- The stick's directions as buttons: what the release is read from
-local function EnsureStickButtons()
+-- The stick's directions as buttons: what the release is read from. Only on
+-- while a ring is open: left on, the game's own wheels (L1 + L2's shapeshift
+-- wheel) stop reading the right stick.
+local STICK_CVAR = "GamePadStickAxisButtons"
+local openRings = 0
+local function SetStickButtons(on)
 	if ControllerRadialConfig.stickAim == false then return end
-	if GetCVar("GamePadStickAxisButtons") ~= "1" then
-		SetCVar("GamePadStickAxisButtons", "1")
-		Print("turned on the game's stick-directions-as-buttons setting, so the right stick can pick slots.")
+	local db = ControllerRadialCharDB or {}
+	if on then
+		if GetCVar(STICK_CVAR) ~= "1" then
+			db.stickCVarWas = GetCVar(STICK_CVAR)
+			local ok = pcall(SetCVar, STICK_CVAR, "1")
+			if not ok then ns.Log("couldn't turn %s on (in combat?)", STICK_CVAR) end
+		end
+	elseif db.stickCVarWas then
+		local ok = pcall(SetCVar, STICK_CVAR, db.stickCVarWas)
+		if ok then db.stickCVarWas = nil end
 	end
+end
+ns.RingShown = function()
+	openRings = openRings + 1
+	SetStickButtons(true)
+end
+ns.RingHidden = function()
+	openRings = math.max(0, openRings - 1)
+	if openRings == 0 then SetStickButtons(false) end
+end
+
+-- At login: put back the setting if an earlier version (or a crash while a
+-- ring was open) left it on.
+local function EnsureStickButtons()
+	local db = ControllerRadialCharDB or {}
+	if openRings > 0 then return end
+	if db.stickCVarWas then
+		SetStickButtons(false)
+	elseif not db.stickCVarFixed and GetCVar(STICK_CVAR) == "1" then
+		-- (versions up to 0.4.0 turned it on for good; the game's default is off)
+		pcall(SetCVar, STICK_CVAR, "0")
+	end
+	db.stickCVarFixed = true
 end
 
 local function ApplyAll()
@@ -830,12 +865,46 @@ events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("UPDATE_BINDINGS")
 events:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
 events:RegisterEvent("UPDATE_MACROS")
+events:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+
+-- Items in the rings whose data the game hasn't loaded yet (right after
+-- logging in): asked for, and the rings applied again once it arrives.
+local waitingItems = {}
+local function RequestItems()
+	for _, ring in ipairs(Rings()) do
+		for s = 1, NUM_SLOTS do
+			local entry = ring.slots[s]
+			local id = entry and entry.type == "item" and ItemID(entry.value)
+			if id and not (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id))
+				and not (GetItemInfo and GetItemInfo(id)) then
+				waitingItems[id] = true
+				if C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
+			end
+		end
+	end
+end
+ns.RequestItems = RequestItems
+
+local itemTimer
 events:SetScript("OnEvent", function(_, event, arg)
 	if event == "ADDON_LOADED" then
 		if arg == ADDON then Rings() end
+	elseif event == "GET_ITEM_INFO_RECEIVED" then
+		if waitingItems[arg] then
+			waitingItems[arg] = nil
+			-- (several arrive together: applied once, shortly after)
+			if not itemTimer then
+				itemTimer = C_Timer.NewTimer(0.5, function()
+					itemTimer = nil
+					ApplyAll()
+					if ns.RefreshEditor then ns.RefreshEditor() end
+				end)
+			end
+		end
 	elseif event == "PLAYER_LOGIN" then
 		local cfg = ControllerRadialConfig
 		for i = 1, MAX_RINGS do CreateRing(i, cfg) end
+		RequestItems()
 		ApplyAll()
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		if pendingApply then ApplyAll() end

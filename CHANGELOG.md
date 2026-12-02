@@ -1,5 +1,10 @@
 # Controller Radial
 
+## v0.4.1
+
+- Fixed: the game's own wheels (such as the L1 + L2 shapeshift wheel) could no longer be aimed with the right stick. The stick-as-buttons setting is now only on while a ring is open.
+- Fixed: right after logging in, items in a ring showed as "item:12345" and couldn't be used until a /reload.
+
 ## v0.4.0
 
 - Rings open from a slot of the game's gamepad crossbar (Gamepad UI stays on).
