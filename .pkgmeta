@@ -13,3 +13,4 @@ ignore:
   - scripts
   - media
   - docs
+  - .luacheckrc

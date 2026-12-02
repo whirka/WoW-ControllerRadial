@@ -22,7 +22,15 @@ Build and copy straight into the game:
 .\scripts\build.ps1 -InstallTo "I:\World of Warcraft\_forever_\Interface\AddOns"
 ```
 
-Then `/reload` in game. The TOC's `@project-version@` becomes the git version in the build.
+Then `/reload` in game.
+
+Lint before building (needs [luacheck](https://github.com/lunarmodules/luacheck/releases) on the PATH):
+
+```powershell
+.\scripts\check.ps1
+```
+
+Settings are in `.luacheckrc`. When the addon starts using a new game function, add it to `read_globals` there. Releases run the same check and stop on any warning. The TOC's `@project-version@` becomes the git version in the build.
 
 ## Releasing to CurseForge
 

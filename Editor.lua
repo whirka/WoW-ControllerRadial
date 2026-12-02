@@ -6,7 +6,7 @@
 --   ring picker (< name >)  |  the ring  |  opener: status + two buttons  |
 --   look: style, opacity / size, outline / camera, preview
 
-local ADDON, ns = ...
+local _, ns = ...
 local Print = ns.Print
 
 local SIZE, RADIUS = 44, 96
@@ -133,7 +133,7 @@ local styleBtn = Button(lookBand, "", 170)
 styleBtn:SetPoint("TOPRIGHT", lookBand, "TOPRIGHT", 0, -21)
 
 -- Row 2: opacity (left half) and size (right half)
-local function Stepper(label, anchorX)
+local function Stepper(_label, anchorX)
 	local text = lookBand:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	text:SetPoint("TOP", lookBand, "TOPLEFT", anchorX, -56)
 	text:SetWidth(90)
@@ -460,7 +460,6 @@ function ns.RefreshEditor()
 	end
 	hint:SetShown(empty)
 	local key, unitSlot = ns.OpenerKey(current)
-	local combo = ns.Combo(current)
 	local lines = {}
 	if key then
 		lines[#lines + 1] = ("|cff66ff66%s%s|r on the crossbar"):format(

@@ -1,7 +1,7 @@
 -- Options > AddOns > Controller Radial: the ring editor (/radial edit),
 -- shown inside the game's settings window.
 
-local ADDON, ns = ...
+local _, ns = ...
 
 local panel = CreateFrame("Frame", "ControllerRadialOptionsPanel")
 panel.name = "Controller Radial"

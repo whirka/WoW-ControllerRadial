@@ -646,7 +646,6 @@ ns.ApplyLook = ApplyLook
 local SHOULDER_KEYS = { PADLSHOULDER = true, PADRSHOULDER = true, PADLTRIGGER = true, PADRTRIGGER = true }
 ns.SHOULDER_KEYS = SHOULDER_KEYS
 local EMULATE = { { "GamePadEmulateShift", "SHIFT-" }, { "GamePadEmulateCtrl", "CTRL-" }, { "GamePadEmulateAlt", "ALT-" } }
-local wrapped = {}
 
 function ns.Combo() return nil end
 function ns.ComboProblem() return nil end
@@ -939,7 +938,6 @@ local function Status()
 			local key, unitSlot = OpenerKey(i)
 			local held = GetBindingKey("CLICK ControllerRadialRing" .. i .. ":LeftButton")
 			local where
-			local combo = ns.Combo(i)
 			if key then
 				local layer = ({ [0] = "", "L2 + ", "R2 + ", "L2+R2 + " })[math.floor((unitSlot - 1) / NUM_SLOTS)]
 				where = ("crossbar %s%s"):format(layer, key)
