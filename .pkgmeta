@@ -11,3 +11,5 @@ ignore:
   - README.md
   - CHANGELOG.md
   - scripts
+  - media
+  - docs
