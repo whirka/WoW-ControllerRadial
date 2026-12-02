@@ -1,0 +1,19 @@
+# Build output (scripts/build.ps1, the BigWigs packager)
+.release/
+*.zip
+
+# Editors
+.vscode/
+.idea/
+*.code-workspace
+
+# OS clutter
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Backups / temp files
+*.bak
+*.tmp
+*.orig
+*~

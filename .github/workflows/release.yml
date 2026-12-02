@@ -1,0 +1,36 @@
+# Builds the addon and uploads it to CurseForge (and a GitHub release) when a
+# version tag is pushed:  git tag v0.4.0 && git push origin v0.4.0
+#
+# Needs repository secrets (Settings > Secrets and variables > Actions):
+#   CF_API_KEY  - a CurseForge API token: https://authors.curseforge.com/account/api-tokens
+# and "## X-Curse-Project-ID: <id>" in ControllerRadial.toc (from the
+# CurseForge project page). Without them the zip is still built and attached
+# to the GitHub release.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write # create the GitHub release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+      GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Check out (with history, for the changelog and version)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Package and upload
+        uses: BigWigsMods/packager@v2
+        # If the packager can't tell which game version "## Interface: 16001"
+        # is, name it here, e.g.:
+        # with:
+        #   args: -g <game version>

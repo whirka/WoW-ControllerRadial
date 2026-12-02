@@ -1,0 +1,13 @@
+## Interface: 16001
+## Title: Controller Radial
+## Notes: Radial rings for gamepad, opened from a slot of the game's crossbar. /radial
+## Version: @project-version@
+## Author: Whirka
+## IconTexture: Interface\Icons\Ability_Druid_Cyclone
+## Category: Action Bars
+## SavedVariablesPerCharacter: ControllerRadialCharDB
+
+Config.lua
+Core.lua
+Editor.lua
+Options.lua
