@@ -122,7 +122,7 @@ macroBtn:SetPoint("BOTTOMRIGHT", openBand, "BOTTOMRIGHT", 0, 0)
 -- Look (all rings)
 ---------------------------------------------------------------------------
 local lookTop = openTop + 80 + 14
-local lookBand = Band(lookTop, 130)
+local lookBand = Band(lookTop, 158)
 Heading(lookBand, "Look (all rings)")
 
 -- Row 1: background
@@ -132,10 +132,17 @@ styleLabel:SetText("Background")
 local styleBtn = Button(lookBand, "", 170)
 styleBtn:SetPoint("TOPRIGHT", lookBand, "TOPRIGHT", 0, -21)
 
--- Row 2: opacity (left half) and size (right half)
+-- Row 2: how the aimed-at slot is highlighted
+local highlightLabel = lookBand:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+highlightLabel:SetPoint("TOPLEFT", lookBand, "TOPLEFT", 0, -54)
+highlightLabel:SetText("Highlight")
+local highlightBtn = Button(lookBand, "", 170)
+highlightBtn:SetPoint("TOPRIGHT", lookBand, "TOPRIGHT", 0, -49)
+
+-- Row 3: opacity (left half) and size (right half)
 local function Stepper(_label, anchorX)
 	local text = lookBand:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	text:SetPoint("TOP", lookBand, "TOPLEFT", anchorX, -56)
+	text:SetPoint("TOP", lookBand, "TOPLEFT", anchorX, -84)
 	text:SetWidth(90)
 	local down = Button(lookBand, "-", 24)
 	down:SetPoint("RIGHT", text, "LEFT", -2, 0)
@@ -147,11 +154,11 @@ local inner = WIDTH - 2 * PAD
 local opacityText, opacityDown, opacityUp = Stepper("Opacity", inner * 0.25)
 local sizeText, sizeDown, sizeUp = Stepper("Size", inner * 0.75)
 
--- Row 3: outline and camera
+-- Row 4: outline and camera
 local function Check(label, x)
 	local c = CreateFrame("CheckButton", nil, lookBand, "UICheckButtonTemplate")
 	c:SetSize(24, 24)
-	c:SetPoint("TOPLEFT", lookBand, "TOPLEFT", x, -76)
+	c:SetPoint("TOPLEFT", lookBand, "TOPLEFT", x, -104)
 	local t = lookBand:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	t:SetPoint("LEFT", c, "RIGHT", 2, 1)
 	t:SetText(label)
@@ -160,11 +167,11 @@ end
 local outlineCheck = Check("Ring outline", 0)
 local cameraCheck = Check("Lock camera while open", inner / 2 - 10)
 
--- Row 4: preview
+-- Row 5: preview
 local previewBtn = Button(lookBand, "Preview ring", 140)
 previewBtn:SetPoint("BOTTOM", lookBand, "BOTTOM", 0, 0)
 
-editor:SetHeight(lookTop + 130 + PAD)
+editor:SetHeight(lookTop + 158 + PAD)
 
 ---------------------------------------------------------------------------
 -- What's on the cursor, as a ring entry
@@ -305,6 +312,7 @@ local STYLE_NAME = { native = "Game wheel art", simple = "Dark disc", none = "No
 local function RefreshLook()
 	local look = ns.Look()
 	styleBtn:SetText(STYLE_NAME[look.style] or look.style)
+	highlightBtn:SetText(look.highlight == "classic" and "Game cursor (classic)" or "Thin ring (modern)")
 	opacityText:SetText(("Opacity %d%%"):format(look.opacity * 100 + 0.5))
 	sizeText:SetText(("Size %d%%"):format(look.scale * 100 + 0.5))
 	outlineCheck:SetChecked(look.outline)
@@ -315,6 +323,10 @@ styleBtn:SetScript("OnClick", function()
 	local look, index = ns.Look(), 1
 	for n, s in ipairs(STYLE_ORDER) do if s == look.style then index = n end end
 	ns.SetLook("style", STYLE_ORDER[index % #STYLE_ORDER + 1])
+	RefreshLook()
+end)
+highlightBtn:SetScript("OnClick", function()
+	ns.SetLook("highlight", ns.Look().highlight == "classic" and "modern" or "classic")
 	RefreshLook()
 end)
 local function Step(key, delta, low, high)

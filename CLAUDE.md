@@ -61,6 +61,7 @@ The editor's listener refuses shoulder pairs for this reason.
 - **While open:** the ring button's secure `handle` attribute sets priority bindings, including the `PADRSTICK*` keys, on the ring's **fire** button. Pressing the opener again closes the ring.
 - **Firing:** the fire button is a SecureActionButton with `pressAndHoldAction` and `typerelease`. Its wrapped OnClick (`FIRE_PRE`) reads the stick with `GetGamePadState()` and remembers the aimed slot while the stick is held out. On release it sets the slot's spell, item or macro and casts it. That makes it work in combat.
 - **Duplicated logic:** restricted code can't call addon functions, so `FIRE_PRE` repeats `Util.NearestSlot`'s maths. `spec/fire_spec.lua` checks the two agree; keep them in step.
+- **Mouse clicks:** each slot is itself a SecureActionButton holding the same action, wrapped (`SLOT_PRE`/`SLOT_POST`) so a click casts and closes the ring. Secure buttons can't be scaled or shown in combat, so the highlight only resizes and shows textures, never the slot button.
 - **Camera lock:** a watcher frame sees the raw "Right" stick and raises a TOOLTIP-strata blocker that swallows only the "Camera" twin, so walking still works.
 - **Combat:** changes (bindings, attributes, macros) happen out of combat only; `ApplyAll` defers to `PLAYER_REGEN_ENABLED`.
 

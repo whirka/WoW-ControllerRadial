@@ -6,6 +6,9 @@
 CLAUDE.local.md
 .claude/settings.local.json
 
+# Raw game screenshots (they show names and chat): commit only redacted copies
+media/WoWScrnShot_*
+
 # Editors
 .vscode/
 .idea/

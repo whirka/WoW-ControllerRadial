@@ -13,7 +13,7 @@ Playing with a controller and running out of buttons? **Controller Radial** adds
 2. **Aim** with the right stick. The slot you point at lights up and its name shows in the middle.
 3. **Let go** of the stick to use it. The ring closes.
 
-Press the same combo again to close a ring without using anything. Rings work in combat.
+Press the same combo again to close a ring without using anything. You can also click a slot with the mouse. Rings work in combat.
 
 ## Features
 
@@ -23,6 +23,7 @@ Press the same combo again to close a ring without using anything. Rings work in
 - **The camera stays still** while a ring is open, so aiming with the right stick doesn't spin your view. Walking with the left stick still works.
 - **Looks at home with the game's UI:**
   - backgrounds: the game's own wheel art, a dark disc, or none;
+  - a slim gold highlight on the slot you aim at, or the game's classic wheel cursor;
   - adjustable opacity and size;
   - an optional ring outline;
   - a live preview while you change them.
@@ -36,7 +37,7 @@ Press the same combo again to close a ring without using anything. Rings work in
 | `/radial edit [ring]` | Opens the ring editor |
 | `/radial options` | Opens the settings page |
 | `/radial place <ring> <combo>` | Puts a ring on a crossbar combo, e.g. `/radial place 1 l2+down` |
-| `/radial look` | Shows the look settings (style, opacity, outline, size, camera lock) |
+| `/radial look` | Shows the look settings (style, highlight, opacity, outline, size, camera lock) |
 | `/radial debug` | Logs what each press does, for troubleshooting |
 
 ## Good to know

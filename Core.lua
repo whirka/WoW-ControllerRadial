@@ -284,7 +284,8 @@ local FIRE_POST = [[
 local WHEEL_ATLAS = "gamepad-radial-menu-wheelbg"          -- the game's own wheel art
 local CURSOR_ATLAS = "gamepad-radialgamemenu-cursorbg-neutral"
 local STYLES = { native = true, simple = true, none = true }
-local LOOK_DEFAULTS = { style = "native", opacity = 0.85, outline = true, scale = 1, lockCamera = true }
+local HIGHLIGHTS = { modern = true, classic = true }
+local LOOK_DEFAULTS = { style = "native", opacity = 0.85, outline = true, scale = 1, lockCamera = true, highlight = "modern" }
 local OUTLINE_SEGMENTS = 64
 
 local function HasAtlas(name)
@@ -302,6 +303,7 @@ local function Look()
 		end
 	end
 	if not STYLES[look.style] then look.style = "native" end
+	if not HIGHLIGHTS[look.highlight] then look.highlight = "modern" end
 	return look
 end
 ns.Look = Look
@@ -317,15 +319,61 @@ local function CircleMask(owner, texture)
 	return mask
 end
 
-local function CreateSlot(parent, slotIndex, cfg)
-	local slot = CreateFrame("Frame", nil, parent)
-	slot:SetSize(cfg.buttonSize, cfg.buttonSize)
+local HIGHLIGHT_COLOR = { 1, 0.82, 0.25 } -- gold
+local GROW = 1.1 -- how much the aimed-at icon grows
+
+-- A colour shape centred on the slot: a disc (masked) or a square
+local function Shape(slot, layer, sublevel, size, alpha, round)
+	local t = slot:CreateTexture(nil, layer, nil, sublevel)
+	t:SetPoint("CENTER")
+	t:SetSize(size, size)
+	t:SetColorTexture(HIGHLIGHT_COLOR[1], HIGHLIGHT_COLOR[2], HIGHLIGHT_COLOR[3], alpha)
+	if round then t:AddMaskTexture(CircleMask(slot, t)) end
+	t:Hide()
+	return t
+end
+
+-- Each slot is a secure action button holding the same action as the ring's
+-- fire button, so a mouse click on it casts it (in combat too) and closes
+-- the ring (SLOT_POST). Its textures are only resized, never the button: a
+-- secure button can't be scaled in combat.
+-- The game's secure buttons act on the press or the release of a click,
+-- whichever the ActionButtonUseKeyDown setting says ("actOnDown", copied in
+-- out of combat). The ring closes after that one, not the other, or the
+-- release would land on a hidden button and nothing would be cast.
+local SLOT_PRE = [[
+	if (down and true or false) == (self:GetAttribute("actOnDown") and true or false) then
+		return button, "slot"
+	end
+]]
+local SLOT_POST = [[
+	if message == "slot" then
+		owner:ClearBindings()
+		owner:GetFrameRef("ring"):Hide()
+	end
+]]
+
+local function CreateSlot(parent, slotIndex, cfg, header)
+	local size = cfg.buttonSize
+	local slot = CreateFrame("Button", parent:GetName() .. "Slot" .. slotIndex, parent, "SecureActionButtonTemplate")
+	slot:SetSize(size, size)
+	slot:RegisterForClicks("AnyDown", "AnyUp")
 	local rad = math.rad(SlotAngle(slotIndex))
 	slot:SetPoint("CENTER", parent, "CENTER", math.cos(rad) * cfg.radius, math.sin(rad) * cfg.radius)
-	-- Behind the icon when aimed at: the game's wheel cursor, else a soft light
-	slot.cursor = slot:CreateTexture(nil, "BACKGROUND")
+	slot.size = size
+	if header and SecureHandlerWrapScript then
+		SecureHandlerWrapScript(slot, "OnClick", header, SLOT_PRE, SLOT_POST)
+	end
+
+	-- "modern" highlight: a thin gold ring around the icon and a soft halo
+	slot.halo = Shape(slot, "BACKGROUND", 0, size * GROW + 14, 0.18, true)
+	slot.ring = Shape(slot, "BACKGROUND", 1, size * GROW + 5, 0.95, true)
+	slot.halo2 = Shape(slot, "BACKGROUND", 0, size * GROW + 12, 0.18, false)
+	slot.square = Shape(slot, "BACKGROUND", 1, size * GROW + 5, 0.95, false)
+	-- "classic" highlight: the game's wheel cursor, smaller than it was
+	slot.cursor = slot:CreateTexture(nil, "BACKGROUND", nil, 2)
 	slot.cursor:SetPoint("CENTER")
-	slot.cursor:SetSize(cfg.buttonSize * 1.7, cfg.buttonSize * 1.7)
+	slot.cursor:SetSize(size * 1.35, size * 1.35)
 	if HasAtlas(CURSOR_ATLAS) then
 		slot.cursor:SetAtlas(CURSOR_ATLAS)
 	else
@@ -333,21 +381,29 @@ local function CreateSlot(parent, slotIndex, cfg)
 		slot.cursor:SetBlendMode("ADD")
 	end
 	slot.cursor:Hide()
+
 	slot.icon = slot:CreateTexture(nil, "ARTWORK")
-	slot.icon:SetAllPoints()
+	slot.icon:SetPoint("CENTER")
+	slot.icon:SetSize(size, size)
 	slot.iconMask = CircleMask(slot, slot.icon)
 	slot.glow = slot:CreateTexture(nil, "OVERLAY")
 	slot.glow:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
 	slot.glow:SetBlendMode("ADD")
-	slot.glow:SetAllPoints()
+	slot.glow:SetAllPoints(slot.icon)
 	slot.glow:Hide()
 	return slot
 end
 
 local function SetLit(slot, on)
-	slot.cursor:SetShown(on)
-	slot.glow:SetShown(on and not slot.round)
-	slot:SetScale(on and 1.15 or 1)
+	local modern = Look().highlight ~= "classic"
+	slot.halo:SetShown(on and modern and slot.round)
+	slot.ring:SetShown(on and modern and slot.round)
+	slot.halo2:SetShown(on and modern and not slot.round)
+	slot.square:SetShown(on and modern and not slot.round)
+	slot.cursor:SetShown(on and not modern)
+	slot.glow:SetShown(on and not modern and not slot.round)
+	local size = slot.size * (on and GROW or 1)
+	slot.icon:SetSize(size, size)
 end
 
 -- Background pieces of a ring frame
@@ -444,10 +500,14 @@ local function CreateRing(i, cfg)
 	]])
 
 	local slots = {}
-	for s = 1, NUM_SLOTS do
-		slots[s] = CreateSlot(frame, s, cfg)
-	end
 	local ring = { button = button, frame = frame, fire = fire, slots = slots, names = {} }
+	for s = 1, NUM_SLOTS do
+		local slot = CreateSlot(frame, s, cfg, button)
+		-- The mouse over a slot lights it, like aiming at it
+		slot:HookScript("OnEnter", function() ring.hover = s end)
+		slot:HookScript("OnLeave", function() if ring.hover == s then ring.hover = nil end end)
+		slots[s] = slot
+	end
 
 	-- Camera lock while the ring is open. Each frame the game sends the raw
 	-- sticks (Left, Right, Gyro), then their twins (Movement, Camera, Look),
@@ -492,7 +552,7 @@ local function CreateRing(i, cfg)
 	frame:SetScript("OnHide", function() ns.RingHidden() end)
 	frame:SetScript("OnShow", function()
 		ns.RingShown()
-		ring.lit, ring.stick, ring.nameLoading = nil, nil, nil
+		ring.lit, ring.stick, ring.nameLoading, ring.hover = nil, nil, nil, nil
 		for _, slot in ipairs(slots) do SetLit(slot, false) end
 		frame.title:SetText(ring.title or "")
 	end)
@@ -505,6 +565,7 @@ local function CreateRing(i, cfg)
 		end
 		local lit
 		if len and len >= 0.12 then lit = NearestSlot(ring, math.deg(math.atan2(y, x))) end
+		if not lit and ring.hover and slots[ring.hover].usable then lit = ring.hover end
 		-- (the name is looked up now, and again while it's still loading: right
 		-- after login an item's name may not be known yet)
 		if lit == ring.lit and not ring.nameLoading then return end
@@ -559,10 +620,18 @@ local function ApplyRing(i, cfg)
 		fire:SetAttribute("kind" .. s, nil)
 		fire:SetAttribute("value" .. s, nil)
 		fire:SetAttribute("angle" .. s, SlotAngle(s))
+		-- (the slot button itself, for mouse clicks)
+		slot:SetAttribute("actOnDown", GetCVar("ActionButtonUseKeyDown") == "1")
+		slot:SetAttribute("type", nil)
+		slot:SetAttribute("spell", nil)
+		slot:SetAttribute("item", nil)
+		slot:SetAttribute("macro", nil)
 		slot.usable = false
 		if entry and ATTR_FOR[entry.type] then
 			fire:SetAttribute("kind" .. s, ATTR_FOR[entry.type])
 			fire:SetAttribute("value" .. s, entry.value)
+			slot:SetAttribute("type", ATTR_FOR[entry.type])
+			slot:SetAttribute(ATTR_FOR[entry.type], entry.value)
 			slot.icon:SetTexture(IconFor(entry))
 			slot.icon:SetDesaturated(false)
 			ring.names[s] = entry -- (its name is looked up when it's aimed at)
@@ -834,6 +903,15 @@ local function Debug()
 			ring.button:HookScript("OnClick", function(_, mouse, down)
 				if debugging then DPrint("ring %d opener click: %s down=%s", i, tostring(mouse), tostring(down)) end
 			end)
+			for s, slot in ipairs(ring.slots) do
+				slot:HookScript("OnClick", function(self, mouse, down)
+					if debugging then
+						DPrint("ring %d slot %d click: %s down=%s actOnDown=%s type=%s %s", i, s, tostring(mouse),
+							tostring(down), tostring(self:GetAttribute("actOnDown")), tostring(self:GetAttribute("type")),
+							tostring(self:GetAttribute("spell") or self:GetAttribute("item") or self:GetAttribute("macro")))
+					end
+				end)
+			end
 		end
 	end
 	for _, m in ipairs(EMULATE) do DPrint("%s = %s", m[1], tostring(GetCVar(m[1]))) end
@@ -854,6 +932,7 @@ events:RegisterEvent("UPDATE_BINDINGS")
 events:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
 events:RegisterEvent("UPDATE_MACROS")
 events:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+events:RegisterEvent("CVAR_UPDATE")
 
 -- Items in the rings whose data the game hasn't loaded yet (right after
 -- logging in): asked for, and the rings applied again once it arrives.
@@ -877,6 +956,9 @@ local itemTimer
 events:SetScript("OnEvent", function(_, event, arg)
 	if event == "ADDON_LOADED" then
 		if arg == ADDON then Rings() end
+	elseif event == "CVAR_UPDATE" then
+		-- (the slots copy it: see SLOT_PRE)
+		if arg == "ActionButtonUseKeyDown" or arg == "ACTION_BUTTON_USE_KEY_DOWN" then ApplyAll() end
 	elseif event == "GET_ITEM_INFO_RECEIVED" then
 		if waitingItems[arg] then
 			waitingItems[arg] = nil
@@ -949,6 +1031,8 @@ SlashCmdList.CONTROLLERRADIAL = function(msg)
 		if ns.OpenOptions then ns.OpenOptions() end
 	elseif cmd == "style" and STYLES[rest] then
 		SetLook("style", rest)
+	elseif cmd == "highlight" and HIGHLIGHTS[rest] then
+		SetLook("highlight", rest)
 	elseif cmd == "opacity" and tonumber(rest) then
 		SetLook("opacity", math.max(0, math.min(100, tonumber(rest))) / 100)
 	elseif cmd == "size" and tonumber(rest) then
@@ -957,9 +1041,10 @@ SlashCmdList.CONTROLLERRADIAL = function(msg)
 		SetLook(cmd == "outline" and "outline" or "lockCamera", rest == "on")
 	elseif cmd == "look" then
 		local look = Look()
-		Print("style %s, opacity %d%%, outline %s, size %d%%, camera lock %s.", look.style, look.opacity * 100,
-			look.outline and "on" or "off", look.scale * 100, look.lockCamera and "on" or "off")
-		Print("change with /radial style native|simple|none, opacity 0-100, outline on|off, size 50-200, camera on|off (or in /radial edit).")
+		Print("style %s, highlight %s, opacity %d%%, outline %s, size %d%%, camera lock %s.", look.style, look.highlight,
+			look.opacity * 100, look.outline and "on" or "off", look.scale * 100, look.lockCamera and "on" or "off")
+		Print("change with /radial style native|simple|none, highlight modern|classic, opacity 0-100, outline on|off, "
+			.. "size 50-200, camera on|off (or in /radial edit).")
 	else
 		Status()
 	end

@@ -1,5 +1,10 @@
 # Controller Radial
 
+## v0.5.0
+
+- New, slimmer highlight for the slot you aim at: a thin gold ring and a soft glow. The old one is still available ("Highlight" in the editor, or `/radial highlight classic`).
+- Click a slot with the mouse to use it. Hovering over a slot highlights it.
+
 ## v0.4.1
 
 - Fixed: the game's own wheels (such as the L1 + L2 shapeshift wheel) could no longer be aimed with the right stick. The stick-as-buttons setting is now only on while a ring is open.
